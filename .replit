@@ -101,3 +101,8 @@ exposeLocalhost = true
 localPort = 9229
 externalPort = 3001
 exposeLocalhost = true
+
+[userenv]
+
+[userenv.shared]
+TKPRO_WORKER_URL = "https://tk-pro-enterprise-os.tkprodesign96.workers.dev"

@@ -26,6 +26,10 @@ const CONFIG = Object.freeze({
   DEBUG:   true,
   LOGGING: true,
 
+  // Require Apps Script requests to include the Worker-injected internal secret.
+  // Keep enabled for production so the Apps Script URL cannot be used directly.
+  REQUIRE_INTERNAL_SECRET: true,
+
   // ── Localisation ─────────────────────────────────────────
   TIMEZONE: "Africa/Lagos",
 

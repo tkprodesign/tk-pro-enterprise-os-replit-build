@@ -57,7 +57,8 @@ const System = {
         version:  CONFIG.VERSION,
         api:      CONFIG.API_VERSION,
         services: ServiceRegistry.describe(),
-        actions:  ServiceRegistry.actions()
+        actions:  ServiceRegistry.actions(),
+        policies: ActionPolicy.describe()
       },
       "System description retrieved."
     );

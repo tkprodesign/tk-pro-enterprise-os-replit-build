@@ -11,7 +11,8 @@
         "ping",
         "status",
         "describe",
-        "health"
+        "health",
+        "doctor"
       ]
     },
     {

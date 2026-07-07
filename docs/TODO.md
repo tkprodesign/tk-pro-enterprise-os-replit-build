@@ -25,14 +25,15 @@
 - [ ] Interactive setup wizard (`node scripts/tk.js init`)
 
 ### Documentation
-- [ ] OpenAPI spec (`docs/openapi.yaml`)
-- [ ] GPT Actions manifest
+- [x] OpenAPI spec (`docs/openapi.yaml`)
+- [ ] Validate/import GPT Actions schema in Custom GPT builder
+- [ ] GPT Actions manifest/instructions
 - [ ] Worker Guide (`docs/WORKER.md`)
 - [ ] Apps Script Guide (`docs/APPS_SCRIPT.md`)
 - [ ] Folder Structure doc (`docs/FOLDER_STRUCTURE.md`)
 
 ### Testing
-- [ ] Integration test runner in `tests/` directory
+- [x] Integration test runner in `tests/` directory
 - [ ] Test for each new service (Contacts, GitHub, Dropbox, Notion)
 - [ ] Mock service for offline testing
 

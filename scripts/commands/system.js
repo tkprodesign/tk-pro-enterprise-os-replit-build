@@ -85,6 +85,14 @@ function ok(label, value) {
   console.log(`  ✓  ${label.padEnd(20)} ${value}`);
 }
 
+function warn(label, value) {
+  console.log(`  !  ${label.padEnd(20)} ${value}`);
+}
+
+function fail(label, value) {
+  console.log(`  ✗  ${label.padEnd(20)} ${value}`);
+}
+
 function section(title) {
   console.log(`\n  ${title}`);
   console.log("  " + "─".repeat(title.length));
@@ -167,11 +175,67 @@ async function cmdHealth() {
 }
 cmdHealth.description = "Run a health check against the running OS";
 
+
+async function cmdDoctor() {
+  console.log("\n  TK Pro Enterprise OS — Launch Doctor\n");
+
+  const cfg = loadConfig();
+  const workerUrl = cfg.workerUrl || process.env.TKPRO_WORKER_URL;
+  const apiKey = cfg.apiKey || process.env.TKPRO_API_KEY;
+  const openApiPath = path.join(process.cwd(), "docs", "openapi.yaml");
+  const nodeMajor = Number(process.versions.node.split(".")[0]);
+
+  if (nodeMajor >= 18) {
+    ok("Node.js", process.versions.node);
+  } else {
+    fail("Node.js", `${process.versions.node} (Node.js >= 18 required)`);
+  }
+
+  if (fs.existsSync(openApiPath)) {
+    const openapi = fs.readFileSync(openApiPath, "utf8");
+    ok("OpenAPI", "docs/openapi.yaml present");
+
+    if (openapi.includes("YOUR_WORKER_SUBDOMAIN")) {
+      warn("OpenAPI server", "placeholder URL must be replaced before GPT import");
+    } else {
+      ok("OpenAPI server", "custom Worker URL configured");
+    }
+  } else {
+    fail("OpenAPI", "docs/openapi.yaml missing");
+  }
+
+  workerUrl ? ok("Worker URL", workerUrl) : warn("Worker URL", "set TKPRO_WORKER_URL or .tk-config.json");
+  apiKey ? ok("API key", "***configured***") : warn("API key", "set TKPRO_API_KEY or .tk-config.json");
+
+  if (workerUrl && apiKey) {
+    try {
+      const { status, body } = await apiRequest("POST", "system.health");
+      if (status === 200 && body.status === "success") {
+        ok("Live health", body.data.status);
+      } else {
+        fail("Live health", body.message || `HTTP ${status}`);
+      }
+    } catch (err) {
+      fail("Live health", err.message);
+    }
+  } else {
+    warn("Live health", "skipped until Worker URL and API key are configured");
+  }
+
+  console.log("\n  Manual production checks:");
+  console.log("    • Cloudflare secret INTERNAL_SECRET is set");
+  console.log("    • Apps Script Script Property INTERNAL_SECRET matches Cloudflare");
+  console.log("    • Apps Script deployment URL is current in APPS_SCRIPT_URL");
+  console.log("    • GPT Actions imported docs/openapi.yaml with the real Worker URL\n");
+}
+cmdDoctor.description = "Run launch readiness checks for GPT Action deployment";
+
 // ─── Exports ───────────────────────────────────────────────
 
 module.exports = {
   ping:     cmdPing,
   status:   cmdStatus,
   describe: cmdDescribe,
-  health:   cmdHealth
+  health:   cmdHealth,
+  doctor:   cmdDoctor
 };

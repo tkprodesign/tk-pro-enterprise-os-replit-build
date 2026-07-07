@@ -161,7 +161,10 @@ Set secrets:
 cd worker
 npx wrangler secret put TKPRO_API_KEY
 npx wrangler secret put APPS_SCRIPT_URL
+npx wrangler secret put INTERNAL_SECRET
 ```
+
+Set the same `INTERNAL_SECRET` value in Apps Script **Project Settings → Script Properties** before production use.
 
 ---
 

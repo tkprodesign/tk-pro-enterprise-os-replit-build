@@ -22,7 +22,7 @@ The project is in a **foundation-complete but launch-incomplete** state:
 - System introspection exists through `system.describe` and `system.health`.
 - A modular CLI exists for status, system calls, deploy commands, and git helpers.
 - Static repository contract tests exist and run locally without Google credentials.
-- End-to-end integration tests, GPT Actions OpenAPI schema, launch hardening, and several V1 integrations remain incomplete.
+- Live integration tests now exist but require deployment credentials; GPT Actions schema import/validation, launch hardening, and several V1 integrations remain incomplete.
 
 ### Overall Architecture
 
@@ -684,7 +684,7 @@ Current implementation:
 
 Remaining:
 
-- Rate limiting.
+- Rate limiting implemented; tune `RATE_LIMIT_PER_MINUTE` for production traffic.
 - Request IDs.
 - Response caching for read-only endpoints.
 - Better method handling.
@@ -831,36 +831,33 @@ Node tests run directly via Node built-in test runner.
 
 ### Partially Completed Features
 
-- Security: Worker API key + internal secret pattern exists, but production depends on manual secret configuration and open mode remains possible.
-- Testing: Static and Apps Script tests exist, but live integration runner is still a stub.
+- Security: Worker API key, Worker-required `INTERNAL_SECRET`, and Apps Script fail-closed secret validation are implemented; production still depends on correct manual secret configuration.
+- Testing: Static tests, optional live integration tests, and Apps Script tests exist; deployed live checks require `TKPRO_WORKER_URL` and `TKPRO_API_KEY`.
 - Documentation: Useful docs exist, but GPT Actions/OpenAPI, Worker Guide, Apps Script Guide, and Folder Structure docs are still TODO.
-- CLI: Useful commands exist, but no init wizard, remote tests, logs command, or robust arg parsing.
+- CLI: Useful commands and launch doctor exist, but no init wizard, remote test command, logs command, or robust arg parsing.
 - Deployment: Push/deploy helpers exist, but full deployment remains manual.
 
 ### TODOs
 
 Priority TODOs from repository and audit:
 
-1. Create `docs/openapi.yaml` for GPT Actions.
+1. Validate/import `docs/openapi.yaml` in the Custom GPT builder.
 2. Create GPT Actions manifest/instructions.
-3. Add Worker `INTERNAL_SECRET` setup to deployment docs.
-4. Enforce or fail closed when Apps Script `INTERNAL_SECRET` is missing in production.
-5. Implement live integration tests.
-6. Add rate limiting to Worker.
-7. Add request ID tracking Worker → Apps Script → response.
-8. Add Contacts service.
-9. Evaluate/add Slides service.
-10. Add GitHub adapter.
-11. Add Dropbox adapter.
-12. Add Notion adapter.
-13. Add CLI `init`, `test`, and `logs` commands.
-14. Add stronger guardrails for destructive/sensitive actions.
+3. Run live integration tests against the deployed Worker.
+4. Tune Worker rate limiting for production traffic.
+5. Expand request ID tracking into response envelopes and service logs.
+6. Add Contacts service.
+7. Evaluate/add Slides service.
+8. Add GitHub adapter.
+9. Add Dropbox adapter.
+10. Add Notion adapter.
+11. Add CLI `init`, `test`, and `logs` commands.
+12. Add stronger guardrails for destructive/sensitive actions.
 
 ### Known Bugs / Risks
 
-- Apps Script `INTERNAL_SECRET` missing means open mode is allowed.
-- Deployment docs omit `INTERNAL_SECRET` in secret setup/table.
-- Integration tests are not implemented.
+- Apps Script `INTERNAL_SECRET` missing causes auth failure while `CONFIG.REQUIRE_INTERNAL_SECRET` is true.
+- Live integration tests require deployed Worker credentials and are skipped locally when credentials are absent.
 - `Config.gs` includes a hardcoded root Drive folder ID.
 - Calendar delete is permanent/destructive.
 - Gmail send/reply/trash can have real-world impact.
@@ -870,9 +867,9 @@ Priority TODOs from repository and audit:
 ### Technical Debt
 
 - No schema validation layer.
-- No central policy/approval engine.
-- No rate limiting.
-- No request tracing.
+- `ActionPolicy` provides central confirmation gates; future work should add richer policy/approval workflows.
+- Worker rate limiting exists; production limit needs tuning and observability.
+- Worker request IDs are forwarded to Apps Script and returned as headers; response envelopes and service-level logs should be expanded next.
 - No real OpenAPI contract.
 - No generated docs from service manifests.
 - No plugin/adapter abstraction for non-Google integrations yet.
@@ -930,10 +927,10 @@ Drive delete moves to trash rather than permanently deleting, aligning with the 
 - GitHub adapter.
 - Dropbox adapter.
 - Notion adapter.
-- Full OpenAPI/GPT Action manifest.
+- GPT Action builder validation and production instructions.
 - Worker Guide and Apps Script Guide.
 - CLI setup wizard.
-- Integration test runner.
+- Expanded service-by-service integration test coverage.
 
 ### V2+ Evolution
 
@@ -965,10 +962,10 @@ Drive delete moves to trash rather than permanently deleting, aligning with the 
 ### Weaknesses
 
 - Registry still has manual service registration.
-- No OpenAPI schema despite GPT launch goal.
-- Auth can silently allow open mode when secret is missing.
-- Integration test runner is only a stub.
-- Sensitive actions lack approval/safety policy.
+- OpenAPI schema exists, but has not been validated/imported in the GPT builder.
+- Auth is configured to fail closed when `CONFIG.REQUIRE_INTERNAL_SECRET` is true; keep this enabled in production.
+- Live integration tests exist but are not a substitute for full service-by-service production verification.
+- Sensitive actions are protected by `ActionPolicy`; expand policy metadata and user-facing approval UX before broad production use.
 - Config is not fully environment-driven.
 - Documentation is incomplete for launch operators.
 
@@ -985,17 +982,17 @@ Drive delete moves to trash rather than permanently deleting, aligning with the 
 - No pagination/cursors for all list/search endpoints.
 - No request tracing for distributed debugging.
 - No caching for read-heavy endpoints.
-- No rate limiting against GPT/client loops.
+- Basic Worker rate limiting exists; production needs durable/observable throttling if traffic grows.
 
 ### Recommended Improvements
 
-1. Add a generated OpenAPI exporter using service manifests.
-2. Add policy metadata per action: `risk`, `requiresConfirmation`, `readOnly`, `destructive`.
+1. Add a generated OpenAPI exporter using service manifests so `docs/openapi.yaml` does not drift.
+2. Expand policy metadata per action: `risk`, `requiresConfirmation`, `readOnly`, `destructive`, and user-facing approval copy.
 3. Add `RequestContext` with request ID, actor, source, timestamp.
 4. Move deployment-specific config to Script Properties.
-5. Make Auth fail-closed in production.
-6. Implement Worker rate limiting and request IDs.
-7. Build live integration tests.
+5. Add deployment doctor checks for required secrets.
+6. Expand request IDs into response envelopes and production-grade rate limit observability.
+7. Expand live integration tests across each enabled service.
 8. Add adapter interface for external integrations.
 9. Add CLI `init` and `doctor` commands.
 10. Add structured error codes.
@@ -1012,14 +1009,13 @@ It is suitable for continued development and controlled staging after deployment
 
 ### Blocking Items Before GPT Launch
 
-1. Create OpenAPI schema for GPT Actions.
-2. Configure and document `INTERNAL_SECRET` in both Worker and Apps Script.
-3. Add deployment verification checklist.
-4. Implement and run live integration tests.
-5. Add Worker rate limiting.
-6. Add request IDs/tracing.
-7. Add safety policy for Gmail, Calendar delete, Drive move/delete, Docs replace, Sheets write/clear.
-8. Verify OAuth scopes and actual deployed Apps Script permissions.
+1. Validate/import the generated OpenAPI schema in the Custom GPT builder.
+2. Keep `INTERNAL_SECRET` configured in both Worker and Apps Script.
+3. Run CLI launch doctor and live integration tests against the deployed Worker.
+4. Tune Worker rate limiting.
+5. Expand request IDs/tracing into response envelopes and service logs.
+6. Validate `ActionPolicy` approval UX in GPT builder for Gmail, Calendar delete, Drive move/delete, Docs replace, Sheets write/clear.
+7. Verify OAuth scopes and actual deployed Apps Script permissions.
 
 ### Suggested Launch Sequence
 
@@ -1074,13 +1070,11 @@ Only after policy/approval/logging:
 
 If continuing development immediately, start with this priority order:
 
-1. Patch deployment docs for `INTERNAL_SECRET`.
-2. Add production fail-closed auth mode or deployment doctor warning.
-3. Generate `docs/openapi.yaml` from current service actions.
-4. Add action risk metadata to service manifests.
-5. Build Worker request ID propagation.
-6. Build integration test runner.
-7. Create GPT launch guide.
-8. Add Contacts and GitHub only after launch safety is under control.
+1. Validate/import `docs/openapi.yaml` in the Custom GPT builder.
+2. Expand action risk metadata into service manifests/OpenAPI extensions.
+3. Expand request ID propagation into response envelopes and service logs.
+4. Expand integration tests for enabled services.
+5. Create GPT launch guide.
+6. Add Contacts and GitHub only after launch safety is under control.
 
 Do **not** begin broad future integrations before the GPT launch path is safe, documented, and tested.

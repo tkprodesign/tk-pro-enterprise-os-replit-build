@@ -1,0 +1,220 @@
+openapi: 3.1.0
+info:
+  title: TK Pro Enterprise OS GPT Actions API
+  version: 0.4.1
+  description: |
+    GPT Actions contract for TK Pro Enterprise OS.
+
+    This schema exposes the Cloudflare Worker gateway, not the Google Apps
+    Script Web App URL. The Worker validates X-API-Key, injects the internal
+    secret, and forwards normalized action requests to the Apps Script backend.
+
+    Launch note: start GPT staging with read-only actions before enabling write
+    or destructive actions. Sensitive actions such as gmail.send,
+    gmail.reply, gmail.trash, drive.move, drive.delete, calendar.delete,
+    sheets.write, sheets.clear, and docs.replace require explicit business
+    approval policies before production use.
+servers:
+  - url: https://YOUR_WORKER_SUBDOMAIN.workers.dev
+    description: Replace with the deployed Cloudflare Worker URL.
+security:
+  - ApiKeyAuth: []
+tags:
+  - name: OS
+    description: Generic action gateway for TK Pro Enterprise OS services.
+paths:
+  /:
+    post:
+      operationId: invokeTkProAction
+      tags:
+        - OS
+      summary: Invoke a TK Pro Enterprise OS action
+      description: |
+        Sends one action request through the Cloudflare Worker to the Apps
+        Script backend. Use system.describe to discover currently registered
+        service manifests and action metadata.
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActionRequest'
+            examples:
+              health:
+                summary: Health check
+                value:
+                  action: system.health
+                  data: {}
+              describe:
+                summary: Service discovery
+                value:
+                  action: system.describe
+                  data: {}
+              driveList:
+                summary: List workspace root files
+                value:
+                  action: drive.list
+                  data: {}
+              docsRead:
+                summary: Read a document
+                value:
+                  action: docs.read
+                  data:
+                    documentId: DOCUMENT_ID
+      responses:
+        '200':
+          description: Standard TK Pro Enterprise OS response envelope.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResponseEnvelope'
+        '400':
+          description: Bad request, unknown action, or invalid JSON.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResponseEnvelope'
+        '401':
+          description: Missing or invalid X-API-Key.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResponseEnvelope'
+        '500':
+          description: Worker or Apps Script configuration/runtime error.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResponseEnvelope'
+        '502':
+          description: Gateway error forwarding to Apps Script.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResponseEnvelope'
+    get:
+      operationId: invokeTkProActionGet
+      tags:
+        - OS
+      summary: Invoke a TK Pro Enterprise OS action with query parameters
+      description: |
+        GET compatibility path. Prefer POST for GPT Actions because POST keeps
+        complex action data in the JSON body.
+      security:
+        - ApiKeyAuth: []
+      parameters:
+        - name: action
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/ActionName'
+          description: Action identifier such as system.health or drive.list.
+      responses:
+        '200':
+          description: Standard TK Pro Enterprise OS response envelope.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResponseEnvelope'
+        '400':
+          description: Bad request or unknown action.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResponseEnvelope'
+        '401':
+          description: Missing or invalid X-API-Key.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResponseEnvelope'
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: Shared API key configured as TKPRO_API_KEY in the Worker.
+  schemas:
+    ActionRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - action
+      properties:
+        action:
+          $ref: '#/components/schemas/ActionName'
+        data:
+          type: object
+          additionalProperties: true
+          description: Action-specific input payload. High-impact actions require data.confirm=true after explicit user approval. See docs/API.md and system.describe for current parameters.
+          default: {}
+    ActionName:
+      type: string
+      description: Registered TK Pro Enterprise OS action identifier.
+      enum:
+        - ping
+        - system.describe
+        - system.health
+        - drive.list
+        - drive.search
+        - drive.read
+        - drive.createFolder
+        - drive.rename
+        - drive.move
+        - drive.delete
+        - docs.create
+        - docs.read
+        - docs.append
+        - docs.list
+        - docs.replace
+        - sheets.create
+        - sheets.read
+        - sheets.write
+        - sheets.append
+        - sheets.clear
+        - sheets.list
+        - sheets.listTabs
+        - gmail.send
+        - gmail.list
+        - gmail.read
+        - gmail.search
+        - gmail.draft
+        - gmail.reply
+        - gmail.trash
+        - calendar.list
+        - calendar.create
+        - calendar.read
+        - calendar.update
+        - calendar.delete
+        - forms.list
+        - forms.read
+        - forms.responses
+    ResponseEnvelope:
+      type: object
+      additionalProperties: false
+      required:
+        - status
+        - code
+        - message
+        - data
+        - timestamp
+      properties:
+        status:
+          type: string
+          enum:
+            - success
+            - error
+            - warning
+        code:
+          type: integer
+          description: HTTP status code mirrored in the response envelope.
+        message:
+          type: string
+        data:
+          description: Action-specific response payload or null.
+        timestamp:
+          type: string
+          format: date-time

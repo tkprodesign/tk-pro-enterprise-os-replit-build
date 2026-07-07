@@ -33,8 +33,9 @@ const Router = {
 
     const action = (request.action || "").trim();
     const data   = request.data || {};
+    const requestId = request._requestId || "";
 
-    LoggerService.info("Router.route()", { action });
+    LoggerService.info("Router.route()", { action, requestId });
 
     // ── Built-in actions ─────────────────────────────────────
 
@@ -55,6 +56,11 @@ const Router = {
         `Unknown action: "${action}". Call system.describe to list available actions.`,
         HTTP.BAD_REQUEST
       );
+    }
+
+    const policyResponse = ActionPolicy.enforce(action, data);
+    if (policyResponse) {
+      return policyResponse;
     }
 
     if (typeof service.handle !== "function") {

@@ -156,7 +156,15 @@ Content-Type: application/json
 
 ## Testing
 
-Tests run inside the Apps Script IDE. Open `Test.gs` and run:
+Run repository-level static contract tests locally with Node:
+
+```bash
+npm test
+```
+
+These tests validate service registration, manifest/action consistency, action uniqueness, and CLI manifest wiring without requiring Google Apps Script credentials.
+
+Apps Script runtime tests also run inside the Apps Script IDE. Open `Test.gs` and run:
 
 - `runAllTests()` — run the full test suite
 - `testHelpers()` — utility function tests

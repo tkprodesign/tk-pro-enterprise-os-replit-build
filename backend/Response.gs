@@ -1,60 +1,79 @@
 /**
  * ============================================================
  * TK Pro Enterprise OS
- * Version: 0.3.0
+ * Version: 0.4.0
  * File: Response.gs
  * ============================================================
+ *
+ * Standardised JSON response factory.
+ * All service handlers must use these methods — never build
+ * raw JSON strings or ContentService objects directly.
+ *
+ * Standard envelope:
+ * {
+ *   "status":    "success" | "error" | "warning",
+ *   "code":      <HTTP status integer>,
+ *   "message":   <human-readable string>,
+ *   "data":      <payload | null>,
+ *   "timestamp": <ISO 8601>
+ * }
  */
 
 const Response = {
 
-  object(status, data = {}, message = "Success", code = HTTP.OK, errors = null) {
-
-    return {
-      status,
-      code,
-      message,
-      timestamp: new Date().toISOString(),
-      version: CONFIG.VERSION,
-      data,
-      errors
-    };
-
+  /**
+   * Successful response (HTTP 200).
+   *
+   * @param {*}      data     - Payload to return.
+   * @param {string} message  - Human-readable success message.
+   */
+  success(data = null, message = "OK") {
+    return _build(STATUS.SUCCESS, HTTP.OK, message, data);
   },
 
-  success(data = {}, message = "Success", code = HTTP.OK) {
-
-    return ContentService
-      .createTextOutput(
-        JSON.stringify(
-          this.object(
-            STATUS.SUCCESS,
-            data,
-            message,
-            code
-          )
-        )
-      )
-      .setMimeType(ContentService.MimeType.JSON);
-
+  /**
+   * Error response.
+   *
+   * @param {string} message - Error description.
+   * @param {number} code    - HTTP status code.
+   * @param {*}      [data]  - Optional diagnostic payload.
+   */
+  error(message = "An error occurred.", code = HTTP.INTERNAL_SERVER_ERROR, data = null) {
+    return _build(STATUS.ERROR, code, message, data);
   },
 
-  error(message = "An error occurred", code = HTTP.INTERNAL_SERVER_ERROR, errors = null) {
+  /**
+   * Warning response (HTTP 200 with a warning flag).
+   *
+   * @param {*}      data     - Payload to return.
+   * @param {string} message  - Warning description.
+   */
+  warning(data = null, message = "Warning.") {
+    return _build(STATUS.WARNING, HTTP.OK, message, data);
+  },
 
-    return ContentService
-      .createTextOutput(
-        JSON.stringify(
-          this.object(
-            STATUS.ERROR,
-            {},
-            message,
-            code,
-            errors
-          )
-        )
-      )
-      .setMimeType(ContentService.MimeType.JSON);
-
+  /**
+   * @deprecated  Use success() — kept for backward compatibility.
+   */
+  object(status, data, message) {
+    const code = status === STATUS.SUCCESS ? HTTP.OK : HTTP.INTERNAL_SERVER_ERROR;
+    return _build(status, code, message, data);
   }
 
 };
+
+// ─── Private ─────────────────────────────────────────────────
+
+function _build(status, code, message, data) {
+  const envelope = {
+    status,
+    code,
+    message,
+    data:      data !== undefined ? data : null,
+    timestamp: new Date().toISOString()
+  };
+
+  return ContentService
+    .createTextOutput(JSON.stringify(envelope))
+    .setMimeType(ContentService.MimeType.JSON);
+}

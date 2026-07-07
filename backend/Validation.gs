@@ -1,55 +1,95 @@
 /**
  * ============================================================
  * TK Pro Enterprise OS
- * Version: 0.1.0
+ * Version: 0.4.0
  * File: Validation.gs
  * ============================================================
  */
 
 const Validation = {
 
-  required(value, field = "Field") {
-    if (Helpers.isEmpty(value)) {
-      throw new Error(`${field} is required.`);
+  /**
+   * Throws if a value is missing (null, undefined, or empty string).
+   */
+  required(value, fieldName = "value") {
+    if (value === null || value === undefined || value === "") {
+      throw new Error(`${fieldName} is required.`);
     }
     return true;
   },
 
-  isString(value, field = "Value") {
+  /**
+   * Throws if a value is not a string.
+   */
+  string(value, fieldName = "value") {
     if (typeof value !== "string") {
-      throw new Error(`${field} must be a string.`);
+      throw new Error(`${fieldName} must be a string.`);
     }
     return true;
   },
 
-  isObject(value, field = "Value") {
-    if (
-      value === null ||
-      typeof value !== "object" ||
-      Array.isArray(value)
-    ) {
-      throw new Error(`${field} must be an object.`);
-    }
-    return true;
-  },
-
-  isArray(value, field = "Value") {
+  /**
+   * Throws if a value is not an array.
+   */
+  array(value, fieldName = "value") {
     if (!Array.isArray(value)) {
-      throw new Error(`${field} must be an array.`);
+      throw new Error(`${fieldName} must be an array.`);
     }
     return true;
   },
 
-  maxLength(value, max, field = "Value") {
-    if (String(value).length > max) {
-      throw new Error(`${field} cannot exceed ${max} characters.`);
+  /**
+   * Throws if a value is not a non-null object.
+   */
+  object(value, fieldName = "value") {
+    if (typeof value !== "object" || value === null || Array.isArray(value)) {
+      throw new Error(`${fieldName} must be an object.`);
     }
     return true;
   },
 
-  minLength(value, min, field = "Value") {
-    if (String(value).length < min) {
-      throw new Error(`${field} must be at least ${min} characters.`);
+  /**
+   * Throws if an email address is malformed.
+   */
+  email(value, fieldName = "email") {
+    this.required(value, fieldName);
+    const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!re.test(value)) {
+      throw new Error(`${fieldName} must be a valid email address.`);
+    }
+    return true;
+  },
+
+  /**
+   * Throws if a date string cannot be parsed.
+   */
+  date(value, fieldName = "date") {
+    this.required(value, fieldName);
+    const d = new Date(value);
+    if (isNaN(d.getTime())) {
+      throw new Error(`${fieldName} must be a valid date string.`);
+    }
+    return true;
+  },
+
+  /**
+   * Throws if value is not one of the allowed enum values.
+   */
+  oneOf(value, allowed, fieldName = "value") {
+    if (!allowed.includes(value)) {
+      throw new Error(
+        `${fieldName} must be one of: ${allowed.join(", ")}. Received: ${value}`
+      );
+    }
+    return true;
+  },
+
+  /**
+   * Throws if a number is outside the allowed range.
+   */
+  range(value, min, max, fieldName = "value") {
+    if (typeof value !== "number" || value < min || value > max) {
+      throw new Error(`${fieldName} must be a number between ${min} and ${max}.`);
     }
     return true;
   }

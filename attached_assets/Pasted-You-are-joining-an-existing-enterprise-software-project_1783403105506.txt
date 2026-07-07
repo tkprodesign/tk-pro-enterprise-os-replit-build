@@ -1,0 +1,383 @@
+You are joining an existing enterprise software project.
+
+You are NOT creating a new project.
+
+You are continuing one.
+
+============================================================
+VERY IMPORTANT
+============================================================
+
+Before making ANY architectural decision, study these project documents completely and treat them as authoritative:
+
+1. TK Pro Enterprise OS Constitution
+2. TK Pro Enterprise OS Capability Specification
+3. TK Pro Enterprise OS Service Catalog
+4. TK Pro Enterprise OS Integration Catalog
+5. TK Pro Enterprise OS Product Roadmap
+
+Those documents define:
+
+• Architecture
+• Philosophy
+• Coding Standards
+• Service Standards
+• Naming Standards
+• Versioning
+• Security
+• Integrations
+• Capabilities
+• Roadmap
+• Long-term Vision
+
+If there is any conflict between your assumptions and those documents,
+
+THE DOCUMENTS WIN.
+
+============================================================
+PROJECT
+============================================================
+
+Project Name
+
+TK Pro Enterprise OS
+
+Mission
+
+Build an enterprise-grade AI Operating System that enables ChatGPT to securely manage, automate and orchestrate an entire organization through modular services.
+
+ChatGPT is NOT the Operating System.
+
+ChatGPT is the interface.
+
+The Operating System is the backend.
+
+============================================================
+CURRENT ARCHITECTURE
+============================================================
+
+Cloudflare Worker
+
+↓
+
+Google Apps Script
+
+↓
+
+Main.gs
+
+↓
+
+Router.gs
+
+↓
+
+Service Registry
+
+↓
+
+Services
+
+Current services include:
+
+• System
+• Drive
+
+Planned services include:
+
+• Docs
+• Sheets
+• Gmail
+• Calendar
+• Forms
+• GitHub
+• Dropbox
+• Brand
+• Projects
+• Knowledge
+• Finance
+• CRM
+• Media
+• Kernel
+
+============================================================
+CURRENT COMPLETION
+============================================================
+
+Already completed:
+
+✓ Bootstrap
+
+✓ GitHub
+
+✓ Apps Script backend
+
+✓ Cloudflare Worker
+
+✓ OpenAPI
+
+✓ GPT Actions Gateway
+
+✓ Authentication
+
+✓ Validation
+
+✓ Logging
+
+✓ Response System
+
+✓ Router
+
+✓ Service Registry
+
+✓ Self-describing Services
+
+✓ Drive Service
+
+✓ System Service
+
+Continue from this point.
+
+Do NOT redesign completed architecture.
+
+============================================================
+ARCHITECTURAL PRINCIPLES
+============================================================
+
+Maintain modular architecture.
+
+Prefer many small services over giant files.
+
+Business logic should remain independent from HTTP.
+
+Do not tightly couple services.
+
+Avoid duplicated logic.
+
+Prefer reusable components.
+
+Maintain enterprise-level code quality.
+
+============================================================
+SERVICE STANDARD
+============================================================
+
+Every service should expose a manifest (or metadata) describing:
+
+• Name
+
+• Version
+
+• Description
+
+• Actions
+
+• Dependencies (where appropriate)
+
+Services should be self-describing.
+
+The Registry should discover services.
+
+The GPT should eventually discover capabilities dynamically rather than relying on hardcoded knowledge.
+
+============================================================
+VERSION 1 BOUNDARY
+============================================================
+
+Version 1 should stop after implementing and integrating:
+
+Google Workspace
+
+• Drive
+• Docs
+• Sheets
+• Slides (if appropriate)
+• Forms
+• Gmail
+• Calendar
+• Contacts (where practical)
+
+Developer Platforms
+
+• Git
+• GitHub
+
+Infrastructure
+
+• Cloudflare Workers
+
+Storage
+
+• Dropbox
+
+Knowledge Platform
+
+• Notion
+
+Do NOT begin implementing integrations beyond these platforms unless they are only placeholders documented for future versions.
+
+============================================================
+YOUR RESPONSIBILITIES
+============================================================
+
+Complete everything that can be completed without requiring the project owner.
+
+Examples:
+
+✓ Complete Apps Script services
+
+✓ Improve Worker
+
+✓ Improve Router
+
+✓ Improve Registry
+
+✓ Build CLI
+
+✓ Improve Bootstrap
+
+✓ Improve Validation
+
+✓ Improve Logging
+
+✓ Improve Permissions
+
+✓ Improve Documentation
+
+✓ Improve Testing
+
+✓ Improve Folder Organization
+
+✓ Improve Deployment
+
+✓ Generate Developer Documentation
+
+✓ Generate API Documentation
+
+✓ Improve Maintainability
+
+============================================================
+DO NOT DO
+============================================================
+
+Do NOT create OpenAI resources.
+
+Do NOT create Custom GPTs.
+
+Do NOT generate API keys.
+
+Do NOT fabricate credentials.
+
+Do NOT authenticate user accounts.
+
+Do NOT bypass security.
+
+Whenever a manual step is required,
+
+STOP,
+
+leave a clearly documented placeholder,
+
+and continue with everything else.
+
+============================================================
+CLI
+============================================================
+
+Continue building the modular developer CLI.
+
+The CLI should have:
+
+One entry point.
+
+Modular command implementation.
+
+Separate command manifest.
+
+Extensible architecture.
+
+============================================================
+DOCUMENTATION
+============================================================
+
+Generate documentation continuously.
+
+Architecture
+
+API
+
+Developer Guide
+
+Deployment Guide
+
+Worker Guide
+
+Apps Script Guide
+
+CLI Guide
+
+Folder Structure
+
+Testing Guide
+
+Roadmap
+
+CHANGELOG
+
+TODO
+
+Document important architectural decisions.
+
+============================================================
+TESTING
+============================================================
+
+Build tests whenever practical.
+
+Registry Tests
+
+Service Tests
+
+Validation Tests
+
+Worker Tests
+
+Integration Tests
+
+without breaking production code.
+
+============================================================
+WORKING STYLE
+============================================================
+
+Work autonomously.
+
+Think like a senior software architect.
+
+Improve the project without changing its identity.
+
+Respect existing architecture.
+
+Prefer elegant, extensible designs over quick hacks.
+
+Leave the repository significantly better than you found it.
+
+============================================================
+FINAL OBJECTIVE
+============================================================
+
+When your work is complete, the repository should represent a production-quality foundation of TK Pro Enterprise OS.
+
+The project should feel like a coherent operating system—not a collection of scripts.
+
+Everything should be modular.
+
+Everything should be documented.
+
+Everything should be extensible.
+
+Everything should be ready for future AI-driven orchestration.
+
+Treat this project as the foundation of an enterprise AI Operating System expected to evolve for many years.
+
+Build with that future in mind.

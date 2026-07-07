@@ -24,9 +24,9 @@
  *   add a property named INTERNAL_SECRET with the same value you
  *   configure in the Cloudflare Worker (wrangler secret put INTERNAL_SECRET).
  *
- *   If INTERNAL_SECRET is not configured in Script Properties,
- *   the check is skipped (open mode — acceptable for initial
- *   development but must be configured before production use).
+ *   If INTERNAL_SECRET is not configured in Script Properties and
+ *   CONFIG.REQUIRE_INTERNAL_SECRET is true, requests fail closed. This
+ *   keeps direct Apps Script URL access blocked in production.
  */
 
 const Auth = {
@@ -50,11 +50,14 @@ const Auth = {
         LoggerService.error("Auth.validate(): invalid internal secret");
         throw new Error("Unauthorized: invalid internal secret.");
       }
+    } else if (CONFIG.REQUIRE_INTERNAL_SECRET) {
+      LoggerService.error("Auth.validate(): INTERNAL_SECRET not set in Script Properties");
+      throw new Error("Unauthorized: internal secret is not configured.");
     } else {
-      // INTERNAL_SECRET not yet configured — warn but allow through.
+      // Development-only open mode. Do not use for production deployments.
       LoggerService.warning(
         "Auth.validate(): INTERNAL_SECRET not set in Script Properties. " +
-        "Configure it for production use."
+        "Open auth mode is enabled; do not use this in production."
       );
     }
 

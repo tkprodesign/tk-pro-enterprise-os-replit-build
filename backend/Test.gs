@@ -175,15 +175,17 @@ function testSystem() {
 function testRouter() {
   Logger.log("\n── Router ───────────────────────────────");
 
-  const ping = Helpers.parseJson(Router.route({ action: "ping" }).getContent());
+  const secret = _ensureTestSecret();
+
+  const ping = Helpers.parseJson(Router.route({ action: "ping", _secret: secret }).getContent());
   TestRunner.assert(ping.status === "success",               "ping → success");
   TestRunner.assert(ping.data.project === CONFIG.PROJECT_NAME, "ping → correct project");
 
-  const unknown = Helpers.parseJson(Router.route({ action: "does.not.exist" }).getContent());
+  const unknown = Helpers.parseJson(Router.route({ action: "does.not.exist", _secret: secret }).getContent());
   TestRunner.assert(unknown.status === "error",              "unknown action → error");
   TestRunner.assert(unknown.code   === HTTP.BAD_REQUEST,     "unknown action → 400");
 
-  const describe = Helpers.parseJson(Router.route({ action: "system.describe" }).getContent());
+  const describe = Helpers.parseJson(Router.route({ action: "system.describe", _secret: secret }).getContent());
   TestRunner.assert(describe.status === "success",           "system.describe via router → success");
 
   TestRunner.summary();
@@ -216,4 +218,16 @@ function _throws(fn) {
   } catch (_) {
     return true;
   }
+}
+
+
+function _ensureTestSecret() {
+  const props = PropertiesService.getScriptProperties();
+  const existing = props.getProperty("INTERNAL_SECRET");
+  if (existing) return existing;
+
+  const secret = "test-internal-secret";
+  props.setProperty("INTERNAL_SECRET", secret);
+  Logger.log("[INFO] Test suite set INTERNAL_SECRET Script Property for auth tests.");
+  return secret;
 }

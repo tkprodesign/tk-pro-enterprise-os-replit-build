@@ -93,9 +93,20 @@ Update `backend/appsscript.json` and re-push when scopes change.
    
    npx wrangler secret put APPS_SCRIPT_URL
    # Enter your Apps Script deployment URL
+
+   npx wrangler secret put INTERNAL_SECRET
+   # Enter a long random value; this must match Apps Script Script Properties
    ```
 
-3. Deploy:
+3. In Apps Script, set **Project Settings → Script Properties → Add script property**:
+
+   | Property | Value |
+   |----------|-------|
+   | `INTERNAL_SECRET` | The exact same value configured in Cloudflare Worker |
+
+   The backend is configured to fail closed when this property is missing, so production requests will not work until both sides match.
+
+4. Deploy:
    ```bash
    npx wrangler deploy
    # or via CLI:
@@ -125,6 +136,9 @@ npx wrangler tail
 |----------|-----------|-------------|
 | `TKPRO_API_KEY` | Worker (secret) | Shared API key for authentication |
 | `APPS_SCRIPT_URL` | Worker (secret) | Full Apps Script deployment URL |
+| `INTERNAL_SECRET` | Worker (secret) + Apps Script Script Property | Shared internal secret used to reject requests that bypass the Worker |
+| `RATE_LIMIT_PER_MINUTE` | Worker (optional variable/secret) | Per-client request limit; defaults to 60 requests per minute |
+| `X-Request-ID` | Request/response header | Optional client-supplied trace ID; Worker generates one when absent and forwards it to Apps Script |
 
 ---
 
@@ -137,10 +151,13 @@ node scripts/tk.js deploy.backend
 # 2. If the Apps Script URL changed, update the Worker secret:
 cd worker && npx wrangler secret put APPS_SCRIPT_URL
 
-# 3. Deploy Worker
+# 3. Ensure INTERNAL_SECRET is set in both Cloudflare and Apps Script Script Properties
+cd worker && npx wrangler secret put INTERNAL_SECRET
+
+# 4. Deploy Worker
 node scripts/tk.js deploy.worker
 
-# 4. Verify
+# 5. Verify
 node scripts/tk.js ping
 node scripts/tk.js describe
 ```

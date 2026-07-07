@@ -32,6 +32,10 @@ GET /?action=<action>&<param>=<value>
 }
 ```
 
+### Safety confirmations
+
+High-impact actions such as `gmail.send`, `gmail.reply`, `gmail.trash`, `drive.move`, `drive.delete`, `calendar.delete`, `docs.replace`, `sheets.write`, and `sheets.clear` require explicit user approval. Re-submit these actions with `data.confirm=true` only after the user confirms the operation.
+
 ### Response Envelope
 ```json
 {

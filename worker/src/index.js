@@ -23,8 +23,12 @@
  *                         (must match INTERNAL_SECRET in Script Properties)
  */
 
+const RATE_LIMIT_WINDOW_MS = 60 * 1000;
+const rateLimitBuckets = new Map();
+
 export default {
   async fetch(request, env) {
+    const requestId = getRequestId(request);
 
     // ── CORS pre-flight ──────────────────────────────────────
     if (request.method === "OPTIONS") {
@@ -38,6 +42,11 @@ export default {
       return errorResponse(401, "Unauthorized", "Missing or invalid X-API-Key.");
     }
 
+    const rateLimit = enforceRateLimit(request, env);
+    if (!rateLimit.allowed) {
+      return errorResponse(429, "Too Many Requests", `Rate limit exceeded. Retry after ${rateLimit.retryAfterSeconds} second(s).`);
+    }
+
     // ── Apps Script URL ──────────────────────────────────────
     const APPS_SCRIPT_URL = env.APPS_SCRIPT_URL;
 
@@ -48,7 +57,11 @@ export default {
     // ── Build upstream request ───────────────────────────────
     try {
       const method = request.method.toUpperCase();
-      const internalSecret = env.INTERNAL_SECRET || "";
+      const internalSecret = env.INTERNAL_SECRET;
+
+      if (!internalSecret) {
+        return errorResponse(500, "Configuration error", "INTERNAL_SECRET is not configured.");
+      }
 
       let targetUrl = APPS_SCRIPT_URL;
       let body      = undefined;
@@ -62,9 +75,8 @@ export default {
           target.searchParams.set(key, value);
         });
 
-        if (internalSecret) {
-          target.searchParams.set("_secret", internalSecret);
-        }
+        target.searchParams.set("_secret", internalSecret);
+        target.searchParams.set("_requestId", requestId);
 
         targetUrl = target.toString();
 
@@ -79,16 +91,15 @@ export default {
           return errorResponse(400, "Bad Request", "Request body must be valid JSON.");
         }
 
-        if (internalSecret) {
-          parsed._secret = internalSecret;
-        }
+        parsed._secret = internalSecret;
+        parsed._requestId = requestId;
 
         body = JSON.stringify(parsed);
       }
 
       const upstream = await fetch(targetUrl, {
         method,
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "X-Request-ID": requestId },
         body,
         redirect: "follow"
       });
@@ -97,7 +108,7 @@ export default {
 
       return new Response(text, {
         status:  upstream.status,
-        headers: corsHeaders({ "Content-Type": "application/json" })
+        headers: corsHeaders({ "Content-Type": "application/json", "X-Request-ID": requestId })
       });
 
     } catch (err) {
@@ -112,7 +123,8 @@ function corsHeaders(extra = {}) {
   return {
     "Access-Control-Allow-Origin":  "*",
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type, X-API-Key",
+    "Access-Control-Allow-Headers": "Content-Type, X-API-Key, X-Request-ID",
+    "Access-Control-Expose-Headers": "X-Request-ID",
     ...extra
   };
 }
@@ -137,4 +149,38 @@ function errorResponse(code, message, detail = null) {
     status:  code,
     headers: corsHeaders({ "Content-Type": "application/json" })
   });
+}
+
+
+function getRequestId(request) {
+  return request.headers.get("X-Request-ID") || crypto.randomUUID();
+}
+
+function enforceRateLimit(request, env) {
+  const maxRequests = Number(env.RATE_LIMIT_PER_MINUTE || 60);
+
+  if (!Number.isFinite(maxRequests) || maxRequests <= 0) {
+    return { allowed: true, retryAfterSeconds: 0 };
+  }
+
+  const now = Date.now();
+  const clientId = request.headers.get("CF-Connecting-IP") || request.headers.get("X-Forwarded-For") || "unknown";
+  const bucket = rateLimitBuckets.get(clientId) || { count: 0, resetAt: now + RATE_LIMIT_WINDOW_MS };
+
+  if (now >= bucket.resetAt) {
+    bucket.count = 0;
+    bucket.resetAt = now + RATE_LIMIT_WINDOW_MS;
+  }
+
+  bucket.count += 1;
+  rateLimitBuckets.set(clientId, bucket);
+
+  if (bucket.count > maxRequests) {
+    return {
+      allowed: false,
+      retryAfterSeconds: Math.max(1, Math.ceil((bucket.resetAt - now) / 1000))
+    };
+  }
+
+  return { allowed: true, retryAfterSeconds: 0 };
 }

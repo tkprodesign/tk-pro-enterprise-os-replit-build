@@ -16,12 +16,17 @@ function doGet(e) {
   try {
 
     const action = (e && e.parameter && e.parameter.action) || ACTIONS.PING;
-    const data   = e && e.parameter ? e.parameter : {};
+    const params = e && e.parameter ? e.parameter : {};
+    const data   = Object.assign({}, params);
+    const secret = params._secret || "";
+    const requestId = params._requestId || "";
 
-    // Strip action from data to avoid duplication
+    // Strip transport-only fields from data to avoid duplication/leakage.
     delete data.action;
+    delete data._secret;
+    delete data._requestId;
 
-    const request = { action, data };
+    const request = { action, data, _secret: secret, _requestId: requestId };
 
     LoggerService.info("doGet()", { action });
 

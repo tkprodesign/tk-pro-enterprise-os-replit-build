@@ -101,6 +101,7 @@ System
   status                   Show local CLI config
   describe                 List all services and actions
   health                   Health check
+  doctor                   Launch readiness checks
 
 Backend
   deploy.backend           Push Apps Script via clasp
@@ -115,6 +116,13 @@ Git
   git.pull                 git pull
   git.log                  Last 20 commits
 ```
+
+---
+
+
+## GPT Actions Schema
+
+The repository includes a starter OpenAPI 3.1 schema for Custom GPT Actions at `docs/openapi.yaml`. Before importing it into the GPT builder, replace the placeholder server URL with the deployed Cloudflare Worker URL and configure `X-API-Key` authentication.
 
 ---
 
@@ -156,7 +164,15 @@ Content-Type: application/json
 
 ## Testing
 
-Tests run inside the Apps Script IDE. Open `Test.gs` and run:
+Run repository-level static contract tests locally with Node:
+
+```bash
+npm test
+```
+
+These tests validate service registration, manifest/action consistency, action uniqueness, and CLI manifest wiring without requiring Google Apps Script credentials.
+
+Apps Script runtime tests also run inside the Apps Script IDE. Open `Test.gs` and run:
 
 - `runAllTests()` — run the full test suite
 - `testHelpers()` — utility function tests

@@ -2,15 +2,46 @@
 
 ## Overview
 
-Tests are written in `backend/Test.gs` and run directly in the Google Apps Script editor.
+The project has three complementary test layers:
 
-The test framework (`TestRunner`) provides simple `assert()` and `assertEqual()` helpers that log PASS/FAIL to the execution log.
+1. Node-based static contract tests in `tests/static.test.js` for repository checks that do not require Google credentials.
+2. Optional live integration tests in `tests/integration.test.js` for deployed Worker → Apps Script verification.
+3. Apps Script runtime tests in `backend/Test.gs` that run directly in the Google Apps Script editor.
+
+The Apps Script test framework (`TestRunner`) provides simple `assert()` and `assertEqual()` helpers that log PASS/FAIL to the execution log.
 
 ---
 
 ## Running Tests
 
-### Full suite
+### Local static contract tests
+
+Run from the repository root:
+
+```bash
+npm test
+```
+
+Coverage includes:
+
+| Contract | Purpose |
+|----------|---------|
+| ServiceRegistry registration | Confirms v1 services are registered for discovery |
+| Manifest/action constants | Confirms every manifest action has an `ACTIONS` constant |
+| Action uniqueness | Prevents two services from claiming the same action |
+| CLI manifest wiring | Confirms `tk.commands.json` commands are implemented |
+
+### Live integration tests
+
+Live tests are skipped automatically unless deployment environment variables are configured:
+
+```bash
+TKPRO_WORKER_URL="https://your-worker.workers.dev" TKPRO_API_KEY="your-api-key" npm test
+```
+
+Coverage includes API-key rejection plus live `ping`, `system.health`, and `system.describe` checks through the Worker and Apps Script backend.
+
+### Apps Script full suite
 
 1. Open the Apps Script project at [script.google.com](https://script.google.com)
 2. Select the function `runAllTests` from the function dropdown
@@ -75,7 +106,13 @@ function testMyService() {
 
 ## Integration Testing
 
-For end-to-end integration tests (Worker → Apps Script), use the CLI:
+For launch-readiness checks, use the CLI doctor command after configuring `.tk-config.json` or `TKPRO_WORKER_URL` / `TKPRO_API_KEY`:
+
+```bash
+node scripts/tk.js doctor
+```
+
+For quick manual end-to-end checks (Worker → Apps Script), use the CLI:
 
 ```bash
 node scripts/tk.js ping
@@ -83,4 +120,4 @@ node scripts/tk.js health
 node scripts/tk.js describe
 ```
 
-A full integration test runner is planned for `tests/` in v0.5.0.
+For automated live checks, configure `TKPRO_WORKER_URL` and `TKPRO_API_KEY`, then run `npm test`.
